@@ -1,0 +1,61 @@
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="dashboard-cards">
+    <div class="dashboard-card">
+        <div class="dashboard-card-header">
+            <h3 class="dashboard-card-title">Users</h3>
+            <a href="/Admin/Users" class="btn btn-sm btn-primary">View</a>
+        </div>
+        <div class="dashboard-card-value">120</div>
+        <div class="dashboard-card-subtitle">Active Users</div>
+    </div>
+
+    <div class="dashboard-card">
+        <div class="dashboard-card-header">
+            <h3 class="dashboard-card-title">Quotes</h3>
+            <button class="btn btn-sm btn-primary">Details</button>
+        </div>
+        <div class="dashboard-card-value">450</div>
+        <div class="dashboard-card-subtitle">Total Quotes</div>
+    </div>
+
+    <div class="dashboard-card">
+        <div class="dashboard-card-header">
+            <h3 class="dashboard-card-title">Professionals</h3>
+            <button class="btn btn-sm btn-primary">Manage</button>
+        </div>
+        <div class="dashboard-card-value">85</div>
+        <div class="dashboard-card-subtitle">Registered Professionals</div>
+    </div>
+
+    <div class="dashboard-card">
+        <div class="dashboard-card-header">
+            <h3 class="dashboard-card-title">Reviews</h3>
+            <button class="btn btn-sm btn-primary">View</button>
+        </div>
+        <div class="dashboard-card-value">340</div>
+        <div class="dashboard-card-subtitle">Total Reviews</div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title">System Overview</h5>
+            </div>
+            <div class="card-body">
+                <p>Welcome to MrFix Admin Panel. Use the sidebar to navigate through different sections.</p>
+                <ul>
+                    <li><strong>Users:</strong> Manage user accounts, roles, and permissions</li>
+                    <li><strong>Roles:</strong> Configure user roles and their permissions</li>
+                    <li><strong>System Settings:</strong> Configure categories, FAQs, and locations</li>
+                    <li><strong>Logs:</strong> View system logs and activity</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

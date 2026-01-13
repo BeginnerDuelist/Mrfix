@@ -1,0 +1,186 @@
+@model List<MrFix.Shared.Models.Dto.Role.RoleWithPermissionsDto>
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Roles Management";
+}
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">Roles List</h5>
+            <a href="@Url.Action("Create")" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Create New Role
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="mb-3">
+            <input type="text" class="form-control" placeholder="Search roles..." data-table-search="rolesTable" />
+        </div>
+        
+        <div class="table-responsive">
+            <table class="table table-hover" id="rolesTable">
+                <thead>
+                    <tr>
+                        <th data-sortable>Role ID</th>
+                        <th data-sortable>Name</th>
+                        <th>Description</th>
+                        <th class="text-center">Active</th>
+                        <th>Permissions</th>
+                        <th data-sortable>Created At</th>
+                        <th>Updated By</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        @foreach (var role in Model)
+                        {
+                            <tr>
+                                <td>@role.RoleId</td>
+                                <td><span class="badge badge-success">@role.Name</span></td>
+                                <td>@(role.Description ?? "-")</td>
+                                <td class="text-center">
+                                    <div class="form-check form-switch d-inline-block">
+                                        <input class="form-check-input role-status-switch" 
+                                               type="checkbox" 
+                                               data-role-id="@role.RoleId"
+                                               @(role.IsActive ? "checked" : "")
+                                               data-confirm-switch="Are you sure you want to change this role's status?">
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (role.Permissions != null && role.Permissions.Any())
+                                    {
+                                        <button type="button" 
+                                                class="btn btn-sm btn-info" 
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#permissionsModal-@role.RoleId">
+                                            <i class="fas fa-key me-1"></i>
+                                            @role.Permissions.Count Permission(s)
+                                        </button>
+                                        
+                                        <!-- Permissions Modal -->
+                                        <div class="modal fade" id="permissionsModal-@role.RoleId" tabindex="-1">
+                                            <div class="modal-dialog modal-lg">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title">Permissions for @role.Name</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <div class="row">
+                                                            @foreach (var permission in role.Permissions)
+                                                            {
+                                                                <div class="col-md-6 mb-2">
+                                                                    <div class="card">
+                                                                        <div class="card-body p-2">
+                                                                            <strong>@permission.Name</strong>
+                                                                            <br />
+                                                                            <small class="text-muted">@permission.Code</small>
+                                                                            @if (!string.IsNullOrEmpty(permission.Description))
+                                                                            {
+                                                                                <br />
+                                                                                <small>@permission.Description</small>
+                                                                            }
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            }
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-secondary">No Permissions</span>
+                                    }
+                                </td>
+                                <td>@role.CreatedAtUtc.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>@(role.UpdatedByFullName ?? "-")</td>
+                                <td class="text-center">
+                                    <div class="action-buttons">
+                                        <a href="@Url.Action("Edit", new { id = role.RoleId })" class="btn btn-sm btn-primary">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <form method="post" asp-action="Delete" asp-route-roleId="@role.RoleId" style="display:inline;">
+                                            <button type="submit" 
+                                                    class="btn btn-sm btn-danger" 
+                                                    data-confirm-delete="Are you sure you want to delete @role.Name?">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center">
+                                <div class="empty-state">
+                                    <i class="fas fa-shield-alt"></i>
+                                    <p>No roles found</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Handle status switch changes
+            $('.role-status-switch').on('change', function(e) {
+                const roleId = $(this).data('role-id');
+                const isActive = $(this).is(':checked');
+                const switchElement = $(this);
+                
+                $.ajax({
+                    url: '@Url.Action("UpdateStatus", "Roles")',
+                    method: 'POST',
+                    data: { roleId: roleId, isActive: isActive },
+                    success: function(response) {
+                        if (response.success) {
+                            showToast('Role status updated successfully', 'success');
+                        } else {
+                            showToast('Failed to update role status', 'danger');
+                            switchElement.prop('checked', !isActive);
+                        }
+                    },
+                    error: function() {
+                        showToast('An error occurred', 'danger');
+                        switchElement.prop('checked', !isActive);
+                    }
+                });
+            });
+        });
+    </script>
+}

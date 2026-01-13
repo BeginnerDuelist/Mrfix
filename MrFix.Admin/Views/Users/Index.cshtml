@@ -1,0 +1,160 @@
+@model List<MrFix.Shared.Models.Dto.User.UserListDto>
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Users Management";
+}
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="card-title mb-0">Users List</h5>
+    </div>
+    <div class="card-body">
+        <div class="mb-3">
+            <input type="text" class="form-control" placeholder="Search users..." data-table-search="usersTable" />
+        </div>
+        
+        <div class="table-responsive">
+            <table class="table table-hover" id="usersTable">
+                <thead>
+                    <tr>
+                        <th data-sortable>User ID</th>
+                        <th data-sortable>Full Name</th>
+                        <th data-sortable>Email</th>
+                        <th>Phone Number</th>
+                        <th class="text-center">Email Verified</th>
+                        <th class="text-center">Phone Verified</th>
+                        <th class="text-center">Active</th>
+                        <th>Role</th>
+                        <th data-sortable>Created At</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        @foreach (var user in Model)
+                        {
+                            <tr>
+                                <td>@user.UserId</td>
+                                <td>@user.FullName</td>
+                                <td>@user.Email</td>
+                                <td>@(user.PhoneNumber ?? "-")</td>
+                                <td class="text-center">
+                                    @if (user.EmailVerified)
+                                    {
+                                        <i class="fas fa-check-circle icon-verified" title="Verified"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="fas fa-times-circle icon-unverified" title="Not Verified"></i>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (user.PhoneVerified)
+                                    {
+                                        <i class="fas fa-check-circle icon-verified" title="Verified"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="fas fa-times-circle icon-unverified" title="Not Verified"></i>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <div class="form-check form-switch d-inline-block">
+                                        <input class="form-check-input user-status-switch" 
+                                               type="checkbox" 
+                                               data-user-id="@user.UserId"
+                                               @(user.IsActive ? "checked" : "")
+                                               data-confirm-switch="Are you sure you want to change this user's status?">
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(user.Role))
+                                    {
+                                        <span class="badge badge-info">@user.Role</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-secondary">No Role</span>
+                                    }
+                                </td>
+                                <td>@user.CreatedAtUtc.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td class="text-center">
+                                    <div class="action-buttons">
+                                        <form method="post" asp-action="Delete" asp-route-userId="@user.UserId" style="display:inline;">
+                                            <button type="submit" 
+                                                    class="btn btn-sm btn-danger" 
+                                                    data-confirm-delete="Are you sure you want to delete @user.FullName?">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="10" class="text-center">
+                                <div class="empty-state">
+                                    <i class="fas fa-users"></i>
+                                    <p>No users found</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Handle status switch changes
+            $('.user-status-switch').on('change', function(e) {
+                const userId = $(this).data('user-id');
+                const isActive = $(this).is(':checked');
+                const switchElement = $(this);
+                
+                $.ajax({
+                    url: '@Url.Action("UpdateStatus", "Users")',
+                    method: 'POST',
+                    data: { userId: userId, isActive: isActive },
+                    success: function(response) {
+                        if (response.success) {
+                            showToast('User status updated successfully', 'success');
+                        } else {
+                            showToast('Failed to update user status', 'danger');
+                            // Revert switch
+                            switchElement.prop('checked', !isActive);
+                        }
+                    },
+                    error: function() {
+                        showToast('An error occurred', 'danger');
+                        // Revert switch
+                        switchElement.prop('checked', !isActive);
+                    }
+                });
+            });
+        });
+    </script>
+}

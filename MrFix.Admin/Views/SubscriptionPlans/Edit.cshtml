@@ -1,0 +1,194 @@
+@model MrFix.Shared.Models.Dto.Subscription.SubscriptionPlanDto
+
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = Model.SubscriptionPlanId > 0 ? "Editare Plan" : "Creare Plan Nou";
+    var isEdit = Model.SubscriptionPlanId > 0;
+}
+
+<div class="container-fluid">
+    <div class="mb-4">
+        <h2>
+            <i class="fas fa-crown me-2"></i>
+            @ViewData["Title"]
+        </h2>
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <h5><i class="fas fa-exclamation-triangle me-2"></i>Erori de validare:</h5>
+            <ul class="mb-0">
+                @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <li>@error.ErrorMessage</li>
+                }
+            </ul>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card">
+        <div class="card-body">
+            <form asp-action="Save" method="post">
+                <input type="hidden" asp-for="SubscriptionPlanId" />
+                @Html.AntiForgeryToken()
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <h4 class="mb-3">Informații de Bază</h4>
+                        
+                        <div class="mb-3">
+                            <label asp-for="PlanType" class="form-label">Tip Plan</label>
+                            <select asp-for="PlanType" class="form-select" disabled="@isEdit">
+                                <option value="0">ClientBasic (Gratuit)</option>
+                                <option value="1">ClientPremium (49 MDL)</option>
+                                <option value="2">ProfessionalBasic (Gratuit)</option>
+                                <option value="3">ProfessionalProfessional (99 MDL)</option>
+                                <option value="4">ProfessionalBusiness (199 MDL)</option>
+                            </select>
+                            <span asp-validation-for="PlanType" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="NameRo" class="form-label">Nume (Română) *</label>
+                            <input asp-for="NameRo" class="form-control" placeholder="Ex: Client Basic" />
+                            <span asp-validation-for="NameRo" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="NameRu" class="form-label">Nume (Rusă) *</label>
+                            <input asp-for="NameRu" class="form-control" placeholder="Ex: Клиент Базовый" />
+                            <span asp-validation-for="NameRu" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="DescriptionRo" class="form-label">Descriere (Română)</label>
+                            <textarea asp-for="DescriptionRo" class="form-control" rows="3"></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="DescriptionRu" class="form-label">Descriere (Rusă)</label>
+                            <textarea asp-for="DescriptionRu" class="form-control" rows="3"></textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Price" class="form-label">Preț Lunar (MDL) *</label>
+                                <input asp-for="Price" type="number" step="0.01" class="form-control" />
+                                <span asp-validation-for="Price" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="YearlyPrice" class="form-label">Preț Anual (MDL)</label>
+                                <input asp-for="YearlyPrice" type="number" step="0.01" class="form-control" />
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="CommissionPercentage" class="form-label">Comision (%)</label>
+                                <input asp-for="CommissionPercentage" type="number" step="0.01" class="form-control" />
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="SortOrder" class="form-label">Ordine Afișare</label>
+                                <input asp-for="SortOrder" type="number" class="form-control" />
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label d-block">&nbsp;</label>
+                                <div class="form-check">
+                                    <input asp-for="IsActive" class="form-check-input" />
+                                    <label asp-for="IsActive" class="form-check-label">Plan Activ</label>
+                                </div>
+                                <div class="form-check">
+                                    <input asp-for="IsDefault" class="form-check-input" />
+                                    <label asp-for="IsDefault" class="form-check-label">Plan Default</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <h4 class="mb-3">Limite și Funcționalități</h4>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="JobRequestsLimit" class="form-label">Limită Job Requests</label>
+                                <input asp-for="JobRequestsLimit" type="number" class="form-control" placeholder="Gol = nelimitat" />
+                                <small class="text-muted">Pentru clienți</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="QuotesLimit" class="form-label">Limită Quotes</label>
+                                <input asp-for="QuotesLimit" type="number" class="form-control" placeholder="Gol = nelimitat" />
+                                <small class="text-muted">Pentru profesioniști</small>
+                            </div>
+                        </div>
+
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">Funcționalități Premium</h6>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-check mb-2">
+                                            <input asp-for="HasVerifiedBadge" class="form-check-input" />
+                                            <label asp-for="HasVerifiedBadge" class="form-check-label">Badge Verificat</label>
+                                        </div>
+                                        <div class="form-check mb-2">
+                                            <input asp-for="HasSearchPriority" class="form-check-input" />
+                                            <label asp-for="HasSearchPriority" class="form-check-label">Prioritate Căutări</label>
+                                        </div>
+                                        <div class="form-check mb-2">
+                                            <input asp-for="HasAdvancedStats" class="form-check-input" />
+                                            <label asp-for="HasAdvancedStats" class="form-check-label">Statistici Avansate</label>
+                                        </div>
+                                        <div class="form-check mb-2">
+                                            <input asp-for="HasPriorityNotifications" class="form-check-input" />
+                                            <label asp-for="HasPriorityNotifications" class="form-check-label">Notificări Prioritare</label>
+                                        </div>
+                                        <div class="form-check mb-2">
+                                            <input asp-for="HasDirectChat" class="form-check-input" />
+                                            <label asp-for="HasDirectChat" class="form-check-label">Chat Direct</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-check mb-2">
+                                            <input asp-for="CanCreateUrgent" class="form-check-input" />
+                                            <label asp-for="CanCreateUrgent" class="form-check-label">Cereri Urgente</label>
+                                        </div>
+                                        <div class="form-check mb-2">
+                                            <input asp-for="HasInsurance" class="form-check-input" />
+                                            <label asp-for="HasInsurance" class="form-check-label">Asigurare Servicii</label>
+                                        </div>
+                                        <div class="form-check mb-2">
+                                            <input asp-for="HasPrioritySupport" class="form-check-input" />
+                                            <label asp-for="HasPrioritySupport" class="form-check-label">Suport Prioritar</label>
+                                        </div>
+                                        <div class="form-check mb-2">
+                                            <input asp-for="CanExportData" class="form-check-input" />
+                                            <label asp-for="CanExportData" class="form-check-label">Export Date</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>
+                        @(isEdit ? "Actualizează Plan" : "Creează Plan")
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary">
+                        <i class="fas fa-times me-2"></i>
+                        Anulează
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

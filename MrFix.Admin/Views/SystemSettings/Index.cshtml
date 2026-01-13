@@ -1,0 +1,506 @@
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "System Settings";
+    var activeTab = ViewData["ActiveTab"]?.ToString() ?? "categories";
+    var categories = ViewBag.Categories as List<MrFix.Shared.Models.Dto.Category.GetCategoryDto>;
+    var faqs = ViewBag.FAQs as List<MrFix.Shared.Models.Dto.FAQ.FaqDto>;
+    var districts = ViewBag.Districts as List<MrFix.Shared.Models.Dto.Location.DistrictDto>;
+}
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="card-title mb-0">System Settings</h5>
+    </div>
+    <div class="card-body">
+        <!-- Tabs Navigation -->
+        <ul class="nav nav-tabs mb-4" id="systemSettingsTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <a class="nav-link @(activeTab == "categories" ? "active" : "")" 
+                   href="@Url.Action("Index", new { tab = "categories" })">
+                    <i class="fas fa-tags me-2"></i>Categories
+                </a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link @(activeTab == "faq" ? "active" : "")" 
+                   href="@Url.Action("Index", new { tab = "faq" })">
+                    <i class="fas fa-question-circle me-2"></i>FAQs
+                </a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link @(activeTab == "locations" ? "active" : "")" 
+                   href="@Url.Action("Index", new { tab = "locations" })">
+                    <i class="fas fa-map-marker-alt me-2"></i>Locations
+                </a>
+            </li>
+        </ul>
+
+        <!-- Tab Content -->
+        <div class="tab-content">
+            @if (activeTab == "categories")
+            {
+                <div class="tab-pane fade show active">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5>Categories Management</h5>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#categoryModal" onclick="openCategoryModal()">
+                            <i class="fas fa-plus me-2"></i>Add Category
+                        </button>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="categoriesTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name (RO)</th>
+                                    <th>Name (RU)</th>
+                                    <th>Created At</th>
+                                    <th class="text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (categories != null && categories.Any())
+                                {
+                                    @foreach (var category in categories)
+                                    {
+                                        <tr>
+                                            <td>@category.CategoryId</td>
+                                            <td>@category.NameRo</td>
+                                            <td>@category.NameRu</td>
+                                            <td>@category.LastUpdatedAtUtc.ToString("dd.MM.yyyy HH:mm")</td>
+                                            <td class="text-center">
+                                                <button class="btn btn-sm btn-primary" onclick='editCategory(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(category)))'>
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-danger" onclick="deleteCategory(@category.CategoryId, '@category.NameRo')">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="5" class="text-center">No categories found</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+            else if (activeTab == "faq")
+            {
+                <div class="tab-pane fade show active">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5>FAQs Management</h5>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#faqModal" onclick="openFAQModal()">
+                            <i class="fas fa-plus me-2"></i>Add FAQ
+                        </button>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="faqsTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Question (RO)</th>
+                                    <th>Question (RU)</th>
+                                    <th>Created At</th>
+                                    <th class="text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (faqs != null && faqs.Any())
+                                {
+                                    @foreach (var faq in faqs)
+                                    {
+                                        <tr>
+                                            <td>@faq.FaqId</td>
+                                            <td>@faq.Question</td>
+                                            <td>@faq.Answer</td>
+                                            <td>@faq.LastUpdateAtUtc.ToString("dd.MM.yyyy HH:mm")</td>
+                                            <td class="text-center">
+                                                <button class="btn btn-sm btn-primary" onclick='editFAQ(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(faq)))'>
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-danger" onclick="deleteFAQ(@faq.FaqId, '@faq.Question')">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="5" class="text-center">No FAQs found</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+            else if (activeTab == "locations")
+            {
+                <div class="tab-pane fade show active">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5>Districts & Localities Management</h5>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#districtModal" onclick="openDistrictModal()">
+                            <i class="fas fa-plus me-2"></i>Add District
+                        </button>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="districtsTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name (RO)</th>
+                                    <th>Name (RU)</th>
+                                    <th>Created At</th>
+                                    <th class="text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (districts != null && districts.Any())
+                                {
+                                    @foreach (var district in districts)
+                                    {
+                                        <tr>
+                                            <td>@district.DistrictId</td>
+                                            <td>@district.Name</td>
+                                            <td>@district.Code</td>
+                                            <td>@(district.LastUpdateAtUtc?.ToString("dd.MM.yyyy HH:mm") ?? "-")</td>
+                                            <td class="text-center">
+                                                <button class="btn btn-sm btn-info" onclick="viewLocalities(@district.DistrictId, '@district.Name')">
+                                                    <i class="fas fa-eye"></i> Localities
+                                                </button>
+                                                <button class="btn btn-sm btn-primary" onclick='editDistrict(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(district)))'>
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-danger" onclick="deleteDistrict(@district.DistrictId, '@district.Name')">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="5" class="text-center">No districts found</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Category Modal -->
+<div class="modal fade" id="categoryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="categoryModalTitle">Add Category</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="categoryForm">
+                    <input type="hidden" id="categoryId" name="categoryId" value="0" />
+                    <div class="mb-3">
+                        <label for="categoryNameRo" class="form-label">Name (Romanian)</label>
+                        <input type="text" class="form-control" id="categoryNameRo" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="categoryNameRu" class="form-label">Name (Russian)</label>
+                        <input type="text" class="form-control" id="categoryNameRu" required />
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveCategory()">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FAQ Modal -->
+<div class="modal fade" id="faqModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="faqModalTitle">Add FAQ</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="faqForm">
+                    <input type="hidden" id="faqId" name="faqId" value="0" />
+                    <div class="mb-3">
+                        <label for="faqQuestionRo" class="form-label">Question (Romanian)</label>
+                        <input type="text" class="form-control" id="faqQuestionRo" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="faqAnswerRo" class="form-label">Answer (Romanian)</label>
+                        <textarea class="form-control" id="faqAnswerRo" rows="3" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="faqQuestionRu" class="form-label">Question (Russian)</label>
+                        <input type="text" class="form-control" id="faqQuestionRu" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="faqAnswerRu" class="form-label">Answer (Russian)</label>
+                        <textarea class="form-control" id="faqAnswerRu" rows="3" required></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveFAQ()">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- District Modal -->
+<div class="modal fade" id="districtModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="districtModalTitle">Add District</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="districtForm">
+                    <input type="hidden" id="districtId" name="districtId" value="0" />
+                    <div class="mb-3">
+                        <label for="districtNameRo" class="form-label">Name (Romanian)</label>
+                        <input type="text" class="form-control" id="districtNameRo" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="districtNameRu" class="form-label">Name (Russian)</label>
+                        <input type="text" class="form-control" id="districtNameRu" required />
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveDistrict()">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Category Functions
+        function openCategoryModal() {
+            $('#categoryModalTitle').text('Add Category');
+            $('#categoryId').val('0');
+            $('#categoryNameRo').val('');
+            $('#categoryNameRu').val('');
+        }
+
+        function editCategory(category) {
+            $('#categoryModalTitle').text('Edit Category');
+            $('#categoryId').val(category.categoryId);
+            $('#categoryNameRo').val(category.nameRo);
+            $('#categoryNameRu').val(category.nameRu);
+            new bootstrap.Modal(document.getElementById('categoryModal')).show();
+        }
+
+        function saveCategory() {
+            const data = {
+                categoryId: parseInt($('#categoryId').val()),
+                nameRo: $('#categoryNameRo').val(),
+                nameRu: $('#categoryNameRu').val()
+            };
+
+            $.ajax({
+                url: '@Url.Action("UpsertCategory")',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(data),
+                success: function(response) {
+                    if (response.success) {
+                        showToast('Category saved successfully', 'success');
+                        $('#categoryModal').modal('hide');
+                        window.location.reload();
+                    } else {
+                        showToast('Failed to save category', 'danger');
+                    }
+                },
+                error: function() {
+                    showToast('An error occurred', 'danger');
+                }
+            });
+        }
+
+        function deleteCategory(categoryId, name) {
+            if (!confirm(`Are you sure you want to delete "${name}"?`)) return;
+
+            $.ajax({
+                url: '@Url.Action("DeleteCategory")',
+                method: 'POST',
+                data: { categoryId: categoryId },
+                success: function(response) {
+                    if (response.success) {
+                        showToast('Category deleted successfully', 'success');
+                        window.location.reload();
+                    } else {
+                        showToast('Failed to delete category', 'danger');
+                    }
+                },
+                error: function() {
+                    showToast('An error occurred', 'danger');
+                }
+            });
+        }
+
+        // FAQ Functions
+        function openFAQModal() {
+            $('#faqModalTitle').text('Add FAQ');
+            $('#faqId').val('0');
+            $('#faqQuestionRo').val('');
+            $('#faqAnswerRo').val('');
+            $('#faqQuestionRu').val('');
+            $('#faqAnswerRu').val('');
+        }
+
+        function editFAQ(faq) {
+            $('#faqModalTitle').text('Edit FAQ');
+            $('#faqId').val(faq.faqId);
+            $('#faqQuestionRo').val(faq.questionRo);
+            $('#faqAnswerRo').val(faq.answerRo);
+            $('#faqQuestionRu').val(faq.questionRu);
+            $('#faqAnswerRu').val(faq.answerRu);
+            new bootstrap.Modal(document.getElementById('faqModal')).show();
+        }
+
+        function saveFAQ() {
+            const faqId = parseInt($('#faqId').val());
+            const data = {
+                questionRo: $('#faqQuestionRo').val(),
+                answerRo: $('#faqAnswerRo').val(),
+                questionRu: $('#faqQuestionRu').val(),
+                answerRu: $('#faqAnswerRu').val()
+            };
+
+            $.ajax({
+                url: '@Url.Action("UpsertFAQ")',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(data),
+                url: faqId > 0 ? `@Url.Action("UpsertFAQ")?faqId=${faqId}` : '@Url.Action("UpsertFAQ")',
+                success: function(response) {
+                    if (response.success) {
+                        showToast('FAQ saved successfully', 'success');
+                        $('#faqModal').modal('hide');
+                        window.location.reload();
+                    } else {
+                        showToast('Failed to save FAQ', 'danger');
+                    }
+                },
+                error: function() {
+                    showToast('An error occurred', 'danger');
+                }
+            });
+        }
+
+        function deleteFAQ(faqId, question) {
+            if (!confirm(`Are you sure you want to delete "${question}"?`)) return;
+
+            $.ajax({
+                url: '@Url.Action("DeleteFAQ")',
+                method: 'POST',
+                data: { faqId: faqId },
+                success: function(response) {
+                    if (response.success) {
+                        showToast('FAQ deleted successfully', 'success');
+                        window.location.reload();
+                    } else {
+                        showToast('Failed to delete FAQ', 'danger');
+                    }
+                },
+                error: function() {
+                    showToast('An error occurred', 'danger');
+                }
+            });
+        }
+
+        // District Functions
+        function openDistrictModal() {
+            $('#districtModalTitle').text('Add District');
+            $('#districtId').val('0');
+            $('#districtNameRo').val('');
+            $('#districtNameRu').val('');
+        }
+
+        function editDistrict(district) {
+            $('#districtModalTitle').text('Edit District');
+            $('#districtId').val(district.districtId);
+            $('#districtNameRo').val(district.nameRo);
+            $('#districtNameRu').val(district.nameRu);
+            new bootstrap.Modal(document.getElementById('districtModal')).show();
+        }
+
+        function saveDistrict() {
+            const districtId = parseInt($('#districtId').val());
+            const data = {
+                nameRo: $('#districtNameRo').val(),
+                nameRu: $('#districtNameRu').val()
+            };
+
+            $.ajax({
+                url: '@Url.Action("UpsertDistrict")',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(data),
+                url: districtId > 0 ? `@Url.Action("UpsertDistrict")?districtId=${districtId}` : '@Url.Action("UpsertDistrict")',
+                success: function(response) {
+                    if (response.success) {
+                        showToast('District saved successfully', 'success');
+                        $('#districtModal').modal('hide');
+                        window.location.reload();
+                    } else {
+                        showToast('Failed to save district', 'danger');
+                    }
+                },
+                error: function() {
+                    showToast('An error occurred', 'danger');
+                }
+            });
+        }
+
+        function deleteDistrict(districtId, name) {
+            if (!confirm(`Are you sure you want to delete "${name}"?`)) return;
+
+            $.ajax({
+                url: '@Url.Action("DeleteDistrict")',
+                method: 'POST',
+                data: { districtId: districtId },
+                success: function(response) {
+                    if (response.success) {
+                        showToast('District deleted successfully', 'success');
+                        window.location.reload();
+                    } else {
+                        showToast('Failed to delete district', 'danger');
+                    }
+                },
+                error: function() {
+                    showToast('An error occurred', 'danger');
+                }
+            });
+        }
+
+        function viewLocalities(districtId, districtName) {
+            alert(`Localities management for ${districtName} - To be implemented`);
+        }
+    </script>
+}

@@ -1,0 +1,178 @@
+@model List<MrFix.Shared.Models.Dto.Subscription.SubscriptionPlanDto>
+
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Subscription Plans Management";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-crown me-2"></i>
+            Planuri de Abonament
+        </h2>
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="fas fa-plus me-2"></i>Adaugă Plan Nou
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Plan Type</th>
+                            <th>Nume (RO)</th>
+                            <th>Preț (MDL/lună)</th>
+                            <th>Preț Anual</th>
+                            <th>Limite</th>
+                            <th>Comision</th>
+                            <th>Status</th>
+                            <th>Acțiuni</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var plan in Model.OrderBy(p => p.SortOrder))
+                        {
+                            <tr>
+                                <td>
+                                    <span class="badge bg-info">@plan.PlanType</span>
+                                    @if (plan.IsDefault)
+                                    {
+                                        <span class="badge bg-warning ms-1">Default</span>
+                                    }
+                                </td>
+                                <td>
+                                    <strong>@plan.NameRo</strong>
+                                </td>
+                                <td>
+                                    @if (plan.Price > 0)
+                                    {
+                                        <span class="text-success fw-bold">@plan.Price.ToString("N0") MDL</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">Gratuit</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (plan.YearlyPrice.HasValue)
+                                    {
+                                        <span>@plan.YearlyPrice.Value.ToString("N0") MDL</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (plan.JobRequestsLimit.HasValue)
+                                    {
+                                        <div><small><i class="fas fa-tasks me-1"></i>Job Requests: @plan.JobRequestsLimit</small></div>
+                                    }
+                                    @if (plan.QuotesLimit.HasValue)
+                                    {
+                                        <div><small><i class="fas fa-file-invoice me-1"></i>Quotes: @plan.QuotesLimit</small></div>
+                                    }
+                                    @if (!plan.JobRequestsLimit.HasValue && !plan.QuotesLimit.HasValue)
+                                    {
+                                        <span class="badge bg-primary">Nelimitat</span>
+                                    }
+                                </td>
+                                <td>
+                                    @plan.CommissionPercentage.ToString("N1")%
+                                </td>
+                                <td>
+                                    @if (plan.IsActive)
+                                    {
+                                        <span class="badge bg-success">Activ</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Inactiv</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <a asp-action="Edit" asp-route-id="@plan.SubscriptionPlanId" 
+                                           class="btn btn-sm btn-outline-primary" title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-outline-warning" 
+                                                onclick="toggleActive(@plan.SubscriptionPlanId)" title="Toggle Active">
+                                            <i class="fas fa-toggle-on"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-danger" 
+                                                onclick="deletePlan(@plan.SubscriptionPlanId, '@plan.NameRo')" title="Delete">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form id="deleteForm" asp-action="Delete" method="post" style="display: none;">
+    <input type="hidden" name="id" id="deletePlanId" />
+</form>
+
+@section Scripts {
+    <script>
+        function toggleActive(planId) {
+            if (!confirm('Sigur doriți să schimbați statusul acestui plan?')) {
+                return;
+            }
+
+            fetch('@Url.Action("ToggleActive", "SubscriptionPlans")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value
+                },
+                body: JSON.stringify({ id: planId })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Eroare: ' + data.message);
+                }
+            })
+            .catch(error => {
+                alert('Eroare la schimbarea statusului: ' + error);
+            });
+        }
+
+        function deletePlan(planId, planName) {
+            if (!confirm(`Sigur doriți să ștergeți planul "${planName}"? Această acțiune nu poate fi anulată!`)) {
+                return;
+            }
+
+            document.getElementById('deletePlanId').value = planId;
+            document.getElementById('deleteForm').submit();
+        }
+    </script>
+}
